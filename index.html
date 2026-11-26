@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Únik z kuchyne</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Creepster&display=swap" rel="stylesheet">
+<style>
+:root{--u:4px;--lx:50%;--ly:45%;--lr:150px;--amb:.8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#ddd;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#2b0a0a 0,#000 72%);z-index:50}
+h1{font-family:'Creepster',Impact,sans-serif;font-weight:400;font-size:clamp(46px,13vw,88px);letter-spacing:.05em;color:#c01818;margin:0 0 4px;text-shadow:0 0 22px #700;animation:flick 5s infinite}
+.sub{color:#b99;letter-spacing:.2em;text-transform:uppercase;font-size:13px;margin-bottom:26px}
+.screen p{max-width:34ch;line-height:1.55;color:#cbb;margin:0 0 26px;font-size:15px}
+.btn{background:#7a0e0e;border:1px solid #c33;border-radius:999px;padding:14px 34px;font-size:18px;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 0 24px #a002;transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:transparent;border-color:#555;color:#999;font-size:14px;padding:10px 22px;margin-top:12px}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.35}94%{opacity:1}96%{opacity:.5}97%{opacity:1}}
+
+/* intro video */
+#intro{background:#000;padding:0;z-index:60}
+#vidwrap{position:relative;height:100dvh;aspect-ratio:9/16;max-width:100vw}
+#vid{width:100%;height:100%;object-fit:cover;filter:grayscale(.55) contrast(1.2) brightness(.7) sepia(.2) hue-rotate(170deg)}
+#vidwrap::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 35%,#000 105%);pointer-events:none;animation:flick 3.2s infinite}
+#isub{position:absolute;left:0;right:0;bottom:12%;padding:0 18px;text-align:center;font-size:clamp(17px,4.6vw,24px);color:#eee;text-shadow:0 2px 8px #000,0 0 3px #000;z-index:2;min-height:3em;transition:opacity .4s}
+#skip{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:3;background:#0008;border:1px solid #555;border-radius:999px;padding:6px 14px;font-size:13px;color:#bbb}
+
+/* game */
+#game{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;overflow:hidden;background:#000;touch-action:none;transition:opacity .22s;box-shadow:0 0 0 1px #111}
+#stage.out{opacity:0}
+#bg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+#marks,#hs{position:absolute;inset:0}
+#marks{pointer-events:none}
+.mark{position:absolute;display:flex;align-items:center;justify-content:center;color:#d71010;font:700 calc(var(--u)*10)/1 "Creepster",Impact,cursive;text-shadow:0 0 calc(var(--u)*1.5) #f33;opacity:0;transform:rotate(-7deg)}
+body.haslight .mark{opacity:1}
+.mark.got{color:#e8b020;text-shadow:0 0 calc(var(--u)*1.5) #fc4}
+#dark{position:absolute;inset:0;pointer-events:none;background:
+ radial-gradient(circle at var(--lx) var(--ly),rgba(255,214,140,.07) 0,rgba(255,214,140,0) var(--lr)),
+ radial-gradient(circle at var(--lx) var(--ly),rgba(0,0,0,0) 0,rgba(0,0,0,0) calc(var(--lr)*.3),rgba(0,0,0,var(--amb)) var(--lr));
+ box-shadow:inset 0 0 calc(var(--u)*18) rgba(0,0,0,.85)}
+#dark.glitch{animation:glitch .25s steps(2) 2}
+@keyframes glitch{0%{filter:hue-rotate(0)}50%{filter:hue-rotate(90deg) saturate(3)}100%{filter:none}}
+.hs{position:absolute;cursor:pointer;border-radius:8px}
+body.debug .hs{outline:2px dashed #0f0a;background:#0f02}
+body.debug .mark{opacity:1!important}
+#hud{position:absolute;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 8px 0;display:flex;gap:6px;align-items:flex-start;justify-content:space-between;pointer-events:none;z-index:5}
+#chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:#000a;border:1px solid #533;border-radius:999px;padding:4px 10px;font-size:13px;letter-spacing:.04em;white-space:nowrap}
+#tools{display:flex;gap:6px;pointer-events:auto}
+.tool{width:38px;height:38px;border-radius:50%;background:#000b;border:1px solid #644;font-size:17px;display:flex;align-items:center;justify-content:center}
+#whisper{position:absolute;left:0;right:0;top:16%;text-align:center;font-family:'Creepster',Georgia,serif;font-size:calc(var(--u)*7);color:#c22;opacity:0;text-shadow:0 0 12px #600;pointer-events:none;transition:opacity 1.2s;z-index:4;letter-spacing:.08em}
+#whisper.on{opacity:.85}
+#panel{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:30px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,#000e 40%,#0000)}
+#msg{font-size:15px;line-height:1.45;color:#eee;min-height:0;max-height:7.5em;overflow:auto;padding:0 4px 10px;text-shadow:0 1px 4px #000;transition:opacity .4s}
+#msg.good{color:#f3d58a}
+#msg.bad{color:#f88}
+#msg.fade{opacity:0;pointer-events:none}
+#nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#nav button{background:#1a0f0fcc;border:1px solid #6a2a2a;border-radius:10px;padding:10px 14px;font-size:14px}
+#nav button:active{background:#4a1515}
+
+/* modals */
+.modal{position:fixed;inset:0;background:#000c;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}
+.card{background:#150c0c;border:1px solid #6a2a2a;border-radius:16px;padding:20px;max-width:360px;width:100%;box-shadow:0 0 40px #000}
+.card h2{margin:0 0 12px;font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:#d44}
+.card p,.card li{font-size:14.5px;line-height:1.5;color:#dcc;margin:0 0 8px}
+.card ul{padding-left:18px;margin:0 0 12px}
+#slots{display:flex;gap:10px;justify-content:center;margin:6px 0 16px}
+.slot{width:52px;height:64px;border:2px solid #733;border-radius:10px;background:#000;font:700 34px/60px monospace;text-align:center;color:#f66}
+#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#keys button{background:#241313;border:1px solid #633;border-radius:10px;padding:14px 0;font-size:22px}
+#keys button:active{background:#5a1b1b}
+#pad.shake .card{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+#scare{position:fixed;inset:0;z-index:80;background:#400;display:none;align-items:center;justify-content:center;pointer-events:none}
+#scare.on{display:flex;animation:sc .42s steps(3)}
+#scare svg{height:92%;width:auto;filter:contrast(1.3)}
+@keyframes sc{0%{transform:scale(1.4)}50%{transform:scale(1) translate(6px,-4px)}100%{transform:scale(1.15) translate(-6px,4px)}}
+#fadeblack{position:fixed;inset:0;background:#000;z-index:75;opacity:0;pointer-events:none;transition:opacity .6s}
+#fadeblack.on{opacity:1}
+#flashwhite{position:fixed;inset:0;background:#fff3d0;z-index:76;opacity:0;pointer-events:none;transition:opacity 1.6s}
+#flashwhite.on{opacity:1}
+#end{background:radial-gradient(ellipse at 50% 40%,#5a3a10 0,#1a0e04 75%);z-index:90}
+#end h1{color:#f2c14e;text-shadow:0 0 26px #a60;animation:none}
+</style>
+</head>
+<body>
+
+<div id="start" class="screen">
+  <h1>Únik z kuchyne</h1>
+  <div class="sub">Hororová únikovka · Level 1</div>
+  <p>Strašidelná, ale nie krvavá. Zapni zvuk, zhasni svetlo a hraj najlepšie na telefóne. Svietiš prstom.</p>
+  <button class="btn" id="go">Začať</button>
+</div>
+
+<div id="intro" class="screen hidden">
+  <div id="vidwrap">
+    <video id="vid" playsinline muted preload="auto" src="intro.mp4"></video>
+    <div id="isub"></div>
+  </div>
+  <button id="skip">Preskočiť ▸▸</button>
+</div>
+
+<div id="game" class="hidden">
+  <div id="stage">
+    <img id="bg" alt="">
+    <div id="marks"></div>
+    <div id="dark"></div>
+    <div id="hs"></div>
+    <div id="whisper"></div>
+    <div id="hud">
+      <div id="chips"></div>
+      <div id="tools">
+        <button class="tool" id="bHint" aria-label="Nápoveda">?</button>
+        <button class="tool" id="bJournal" aria-label="Denník">📖</button>
+        <button class="tool" id="bSound" aria-label="Zvuk">🔊</button>
+      </div>
+    </div>
+    <div id="panel">
+      <div id="msg"></div>
+      <div id="nav"></div>
+    </div>
+  </div>
+</div>
+
+<div id="pad" class="modal hidden">
+  <div class="card">
+    <h2>Zámok na dverách</h2>
+    <p style="text-align:center">Zadaj 4-ciferný kód.</p>
+    <div id="slots"><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+    <div id="keys"></div>
+    <div style="text-align:center"><button class="btn ghost" id="padClose">Zavrieť</button></div>
+  </div>
+</div>
+
+<div id="journal" class="modal hidden">
+  <div class="card">
+    <h2>Denník</h2>
+    <div id="jbody"></div>
+    <div style="text-align:center"><button class="btn ghost" id="jClose">Zavrieť</button></div>
+  </div>
+</div>
+
+<div id="scare">
+<svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="100" cy="130" rx="78" ry="112" fill="#d9d4c6"/>
+  <ellipse cx="100" cy="130" rx="78" ry="112" fill="none" stroke="#000" stroke-width="3"/>
+  <ellipse cx="66" cy="105" rx="23" ry="32" fill="#050000"/>
+  <ellipse cx="134" cy="105" rx="23" ry="32" fill="#050000"/>
+  <circle cx="66" cy="112" r="3.5" fill="#fff"/><circle cx="134" cy="112" r="3.5" fill="#fff"/>
+  <path d="M100 135 L90 165 L110 165 Z" fill="#8a847a"/>
+  <path d="M52 190 Q100 262 148 190 Q100 214 52 190 Z" fill="#050000"/>
+  <path d="M62 194 l8 14 l8 -12 l8 16 l8 -14 l8 16 l8 -14 l8 14 l8 -12 l8 12" fill="none" stroke="#d9d4c6" stroke-width="5" stroke-linejoin="round"/>
+</svg>
+</div>
+<div id="fadeblack"></div>
+<div id="flashwhite"></div>
+
+<div id="end" class="screen hidden">
+  <h1 id="endT">Level 1 splnený</h1>
+  <p id="endP"></p>
+  <button class="btn" id="again">Hrať znova</button>
+</div>
+
+<script>
+(()=>{
+'use strict';
+
+/* ====== NASTAVENIA (tu si môžeš upraviť texty) ====== */
+const CONFIG={
+  meno:'',   // napr. 'Lenka' (nechaj prázdne, ak nechceš oslovenie)
+  koniecNadpis:'Level 1 splnený!',
+  koniecText:'Utiekla si z kuchyne. V ďalšej izbe na teba čaká prekvapenie… Choď tam.'
+};
+/* ===================================================== */
+
+const W0=1089,H0=2411;           // rozmery fotiek (px), v ktorých sú súradnice hotspotov
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),bg=$('#bg'),hsEl=$('#hs'),marksEl=$('#marks'),msg=$('#msg'),nav=$('#nav'),chips=$('#chips'),whisperEl=$('#whisper');
+const S={scene:null,light:false,note:false,got:{},solved:false,running:false,flags:{}};
+const CODE=[
+  {k:'chlad',ico:'❄️',name:'Chlad',d:7},
+  {k:'voda',ico:'💧',name:'Voda',d:2},
+  {k:'slova',ico:'💬',name:'Slová',d:9},
+  {k:'spom',ico:'🖼️',name:'Spomienky',d:4}
+];
+const dig=k=>CODE.find(c=>c.k===k).d;
+const allFound=()=>CODE.every(c=>S.got[c.k]);
+const pre=t=>CONFIG.meno?CONFIG.meno+', '+t:t.charAt(0).toUpperCase()+t.slice(1);
+
+/* ---------- ZVUK (WebAudio, bez súborov) ---------- */
+let AC=null,master=null,muted=false;
+function audioInit(){
+  if(AC)return;
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain();master.gain.value=.55;master.connect(AC.destination);
+    [[55,'sawtooth',.028],[55.8,'sawtooth',.028],[82.4,'sine',.05],[41,'sine',.07]].forEach(([f,t,v])=>{
+      const o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();
+      o.type=t;o.frequency.value=f;g.gain.value=v;lp.type='lowpass';lp.frequency.value=170;
+      o.connect(lp);lp.connect(g);g.connect(master);o.start();
+    });
+  }catch(e){AC=null}
+}
+function noiseBuf(sec){const b=AC.createBuffer(1,AC.sampleRate*sec,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+function sfx(fn){if(!AC||muted)return;try{if(AC.state==='suspended')AC.resume();fn()}catch(e){}}
+function env(g,t0,a,d,peak){g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(peak,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+a+d)}
+function sting(){sfx(()=>{
+  const t=AC.currentTime;
+  [311,329,466,622].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.value=f;env(g,t,.01,.9,.18);o.connect(g);g.connect(master);o.start(t);o.stop(t+1)});
+  const n=AC.createBufferSource(),g=AC.createGain();n.buffer=noiseBuf(.6);env(g,t,.005,.5,.5);n.connect(g);g.connect(master);n.start(t);
+})}
+function thud(){sfx(()=>{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(35,t+.35);env(g,t,.005,.5,.9);o.connect(g);g.connect(master);o.start(t);o.stop(t+.6)})}
+function slam(){sfx(()=>{thud();const t=AC.currentTime,n=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;n.buffer=noiseBuf(.5);env(g,t,.003,.35,.8);n.connect(f);f.connect(g);g.connect(master);n.start(t)})}
+function creak(){sfx(()=>{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(140+Math.random()*60,t);o.frequency.linearRampToValueAtTime(260+Math.random()*120,t+.9);f.type='bandpass';f.frequency.value=700;f.Q.value=6;env(g,t,.15,.9,.12);o.connect(f);f.connect(g);g.connect(master);o.start(t);o.stop(t+1.2)})}
+function click(){sfx(()=>{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=900;env(g,t,.002,.06,.08);o.connect(g);g.connect(master);o.start(t);o.stop(t+.1)})}
+function buzz(){sfx(()=>{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.value=95;env(g,t,.01,.5,.3);o.connect(g);g.connect(master);o.start(t);o.stop(t+.6)})}
+function chime(){sfx(()=>{const t=AC.currentTime;[523,659,784,1047].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;env(g,t+i*.18,.02,1.6,.16);o.connect(g);g.connect(master);o.start(t+i*.18);o.stop(t+i*.18+1.8)})})}
+function heart(){thud();setTimeout(thud,220)}
+
+/* ---------- Pomocné UI ---------- */
+let msgTimer=0;
+function say(t,cls){
+  msg.className=cls||'';msg.textContent=t;msg.classList.remove('fade');
+  clearTimeout(msgTimer);msgTimer=setTimeout(()=>msg.classList.add('fade'),Math.max(5500,t.length*85));
+}
+msg.addEventListener('click',()=>msg.classList.add('fade'));
+function updateChips(){
+  chips.innerHTML='';
+  const add=t=>{const c=document.createElement('span');c.className='chip';c.textContent=t;chips.appendChild(c)};
+  if(S.light)add('🔦');
+  if(S.note){add('📜');add(CODE.map(c=>c.ico+(S.got[c.k]?c.d:'?')).join(' '))}
+  document.body.classList.toggle('haslight',S.light);
+  setLight();
+}
+function flick(){
+  const d=$('#dark');d.classList.remove('glitch');void d.offsetWidth;d.classList.add('glitch');
+  document.documentElement.style.setProperty('--amb','.97');
+  setTimeout(()=>document.documentElement.style.setProperty('--amb','.8'),130);
+  setTimeout(()=>document.documentElement.style.setProperty('--amb','.95'),220);
+  setTimeout(()=>document.documentElement.style.setProperty('--amb','.8'),330);
+}
+let scareLock=0;
+function scare(){
+  if(Date.now()<scareLock)return;scareLock=Date.now()+5000;
+  sting();const s=$('#scare');s.classList.add('on');
+  setTimeout(()=>s.classList.remove('on'),430);
+}
+const WHISPERS=['…nájdi ma…','…nie si tu sama…','…za tebou…','…kód…','…nechoď…','…šššš…','…počujem ťa dýchať…'];
+function whisper(){
+  whisperEl.textContent=WHISPERS[Math.floor(Math.random()*WHISPERS.length)];
+  whisperEl.style.top=(10+Math.random()*30)+'%';
+  whisperEl.classList.add('on');setTimeout(()=>whisperEl.classList.remove('on'),2200);
+}
+function ambient(){
+  if(!S.running||S.solved)return;
+  const r=Math.random();
+  if(r<.3){flick();creak()}else if(r<.65){whisper()}else if(r<.85){thud()}else{creak();whisper()}
+  setTimeout(ambient,11000+Math.random()*14000);
+}
+
+/* ---------- Svetlo baterky ---------- */
+let lx=0,ly=0,haveLX=false;
+function setLight(){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w)return;
+  if(!haveLX){lx=w*.5;ly=h*.45}
+  const base=(S.light?.5:.2)*w;
+  const st=document.documentElement.style;
+  st.setProperty('--lx',lx+'px');st.setProperty('--ly',ly+'px');st.setProperty('--lr',base+'px');
+}
+function movePointer(e){
+  const r=stage.getBoundingClientRect();lx=e.clientX-r.left;ly=e.clientY-r.top-(S.light?40:0);haveLX=true;setLight();
+}
+stage.addEventListener('pointermove',movePointer);
+stage.addEventListener('pointerdown',movePointer);
+setInterval(()=>{ if(S.running&&S.light){const w=stage.clientWidth;document.documentElement.style.setProperty('--lr',(.5*w*(1+(Math.random()-.5)*.05))+'px')} },110);
+
+function layout(){
+  const W=innerWidth,H=innerHeight,r=W0/H0;let w,h;
+  if(W/H>r){h=H;w=H*r}else{w=W;h=W/r}
+  stage.style.width=w+'px';stage.style.height=h+'px';
+  document.documentElement.style.setProperty('--u',(w/100)+'px');
+  setLight();
+}
+addEventListener('resize',layout);
+
+/* ---------- Scény a hotspoty ---------- */
+const H=(cx,cy,w,h,fn,o)=>Object.assign({cx,cy,w,h,fn},o||{});
+const C=(k,cx,cy,w,h,text,o)=>H(cx,cy,w,h,null,Object.assign({clue:k,text},o||{}));
+
+const SC={
+  vstup:{img:'img/vstup.jpg',nav:[['komora','◀ Komora'],['dvere','Predsieň ▶'],['kuchyna','Do kuchyne ▲']],hs:[
+    H(880,1500,300,900,()=>say('Dvere sú zamknuté. Zvnútra. Aj zvonku. Ako to je vôbec možné?')),
+    H(560,1150,170,330,()=>{say('Zo susednej izby sa ozýva šuchot. Cesta tam vedie len cez kuchyňu.');thud()}),
+    H(150,1300,200,900,()=>say('Dlaždice sú ľadové. A pod nohami cítiš, ako byt tichučko dýcha.'))
+  ]},
+  komora:{img:'img/komora.jpg',nav:[['vstup','◀ Späť']],hs:[
+    H(655,1090,150,290,()=>{
+      scare();
+      if(!S.note){S.note=true;updateChips();say('Oči škriatka zažiarili. V ruke držal pergamen: „Chlad. Voda. Slová. Spomienky. Každé skrýva jedno číslo. Poradie poznáš.“','good')}
+      else say('Škriatok sa na teba uškrnul. Zdá sa, že sa trochu pohol.');
+    }),
+    H(300,1620,260,340,()=>{
+      if(S.light){say('Vrecká kabáta sú prázdne. Baterku už máš.');return}
+      S.light=true;updateChips();click();
+      say('Vo vrecku kabáta nahmatáš studený kov. BATERKA! Teraz sa pozri po byte. Svieť prstom a hľadaj škrabance na stenách a veciach.','good');
+    }),
+    H(85,1150,160,420,()=>{whisper();say('Z domofónu sa ozval šepot: „…neodchádzaj…“ Slúchadlo sa samo zakývalo.')}),
+    H(625,1330,240,300,()=>say('Zásuvky sú zaseknuté. Zvnútra niečo ťuká.')),
+    H(620,1560,260,200,()=>{thud();say('Čierne vrece sa pohlo. Nie, to bol iba prievan. Určite.')}),
+    H(590,610,220,110,()=>{flick();say('Lampa zablikala. Dnes si ju predsa nevypínala.')})
+  ]},
+  dvere:{img:'img/dvere.jpg',nav:[['vstup','◀ Späť'],['chlad1','Chladnička ▶']],hs:[
+    H(570,1500,560,900,()=>say('Vstupné dvere. Úplne bez šance.')),
+    H(805,1420,100,150,()=>{buzz();say('Inteligentný zámok svieti na červeno a nereaguje. Na displeji sa objavilo len: „NIE.“','bad')}),
+    H(140,1150,200,600,()=>go('chlad1'))
+  ]},
+  chlad1:{img:'img/chlad1.jpg',nav:[['dvere','◀ Späť']],hs:[
+    C('spom',430,885,170,80,'Pod magnetom z Palerma je vyškriabané číslo 4. Spomienky na výlety. Číslo si zapísala.',{again:'Palermo. Číslo 4 už máš.'}),
+    H(520,1660,440,100,()=>{creak();go('chlad2')},{label:1}),
+    H(400,1200,130,170,()=>say('Z fotky na teba pozerá chlapík v bielom tričku. Oči ti sledujú každý krok. Alebo ti to len pripadá?')),
+    H(520,1260,420,420,()=>say('Spomienky z výletov. Ostatné magnety sú v poriadku. Aspoň tak vyzerajú.')),
+    H(520,1980,440,520,()=>say('Dolné dvere. Mraznička. Radšej sa tam nepozerať.')),
+    H(580,740,260,150,()=>say('Hore na chladničke sú veci. Aj klobúk. Klobúk sa na teba nepozerá. Asi.'))
+  ]},
+  chlad2:{img:'img/chlad2.jpg',nav:[['chlad1','◀ Zavrieť chladničku']],hs:[
+    C('chlad',640,1560,150,310,'Pod kečupom je zmáčaný lístok s krvavou číslicou: 7. Chlad ti prebehol po chrbte. Číslo si zapísala.',{again:'Kečup. Číslo 7 už máš.',scare:true}),
+    H(540,1330,170,380,()=>say('Cola. Fľaša je odskrutkovaná. Niekto z nej pil, kým si nebola doma.')),
+    H(220,1400,240,130,()=>say('Mleté mäso. Tá šťava vyzerá podozrivo… ale iba podozrivo.')),
+    H(170,960,200,90,()=>say('Vajíčka. Jedno z nich sa pohlo. To je kuracie vajce, nie démon. Hádam.')),
+    H(560,990,230,230,()=>say('Energetické nápoje. Duchovia ich nepijú. Asi.'))
+  ]},
+  kuchyna:{img:'img/kuchyna.jpg',nav:[['vstup','◀ Späť'],['lavo','Ľavá linka'],['pravo','Pravá linka'],['zadok','Kávovar ▶']],hs:[
+    H(600,1185,290,650,()=>{
+      if(S.solved)return;
+      if(allFound())say('Máš všetky štyri čísla. Zadaj ich v poradí z pergamenu.','good');
+      else say('Dvere do ďalšej izby majú kódový zámok. Potrebuješ 4 čísla. Zatiaľ máš '+CODE.filter(c=>S.got[c.k]).length+' zo 4.');
+      openPad();
+    }),
+    H(450,290,300,270,()=>{flick();say('Červená lampa sa kýve, hoci tu nie je žiaden vietor.')}),
+    C('slova',90,960,170,230,'Za plagátom „Wake up early, drink coffee…“ je škrabaním napísané číslo 9. Slová. Číslo si zapísala.',{again:'Plagát. Číslo 9 už máš.'}),
+    H(940,1300,200,150,()=>say('Domáca pekáreň. Z vnútra to teplo nie je od chleba.')),
+    H(130,1280,150,220,()=>say('Kuchynská rukavica visí na háčiku a zdá sa, že sa jej prsty pohli.'))
+  ]},
+  lavo:{img:'img/lavo.jpg',nav:[['kuchyna','◀ Späť']],hs:[
+    C('voda',160,1690,300,170,'Na dne drezu je pod umývacou špongiou vyryté číslo 2. Voda. Číslo si zapísala.',{again:'Drez. Číslo 2 už máš.'}),
+    H(780,1340,230,110,()=>say('V panvici ešte niečo syčí. Dnes si tu nevarila ty.')),
+    H(780,1250,190,140,()=>say('Mikrovlnka. Počuješ, ako sa v nej niečo otáča… bez prúdu.')),
+    H(250,300,290,290,()=>say('Škatuľa od mixéra. Radšej si nepredstavovať, čo je v nej.')),
+    H(640,1900,260,300,()=>{thud();say('Umývačka. Z vnútra sa ozýva jemné šúchanie, akoby sa niekto umýval.')}),
+    H(850,1660,150,380,()=>say('Rúra je vypnutá. A predsa je v nej vidieť oranžové svetielko.'))
+  ]},
+  pravo:{img:'img/pravo.jpg',nav:[['kuchyna','◀ Späť']],hs:[
+    H(840,1350,250,380,()=>say('Teplá fritéza. Vnútri je len pár hranolkov. A tichučký smiech.')),
+    H(535,740,90,200,()=>say('Nealko šampanské. Aj duchovia musia piť zodpovedne.')),
+    H(600,1310,130,190,()=>{creak();say('Rýchlovarná konvica je ešte teplá. Kto ju zapol?')}),
+    H(900,640,260,260,()=>say('Ventilátor sa otáča… hoci je vypnutý. Ticho. Ticho.')),
+    H(945,750,100,100,()=>{
+      $('#dark').classList.add('glitch');scare();setTimeout(()=>$('#dark').classList.remove('glitch'),600);
+      say('Kamera sa na teba pozrela. Červená LED zablikala a ozval sa elektronický šepot: „Vidím ťa.“','bad');
+    }),
+    H(470,1260,110,130,()=>say('Nože v stojane sa jemne zachveli, akoby sa tešili.')),
+    H(540,1900,1000,500,()=>say('Spodné skrinky. Zaklopala si a zvnútra ti čosi odklopalo späť.'))
+  ]},
+  zadok:{img:'img/zadok.jpg',nav:[['kuchyna','◀ Späť']],hs:[
+    H(350,1250,170,230,()=>{say('Kávovar zasyčal sám od seba. Je jediný, kto tu ešte funguje normálne.')}),
+    H(670,1200,300,650,()=>say('Posuvné dvere. Zaseknuté. Na druhej strane niečo šúcha po podlahe.')),
+    H(710,680,160,150,()=>{say('V okienku sa zrkadlí lampa. A ešte niečo. Radšej sa tam nepozerať.');whisper()}),
+    H(330,860,140,150,()=>say('Malý ventilátor. Fúka studený vzduch, aj keď je vypnutý.'))
+  ]}
+};
+const IMGS=Object.values(SC).map(s=>s.img);
+IMGS.forEach(src=>{const i=new Image();i.src=src});
+
+function place(d,h){
+  d.style.left=((h.cx-h.w/2)/W0*100)+'%';d.style.top=((h.cy-h.h/2)/H0*100)+'%';
+  d.style.width=(h.w/W0*100)+'%';d.style.height=(h.h/H0*100)+'%';
+}
+function build(id){
+  const sc=SC[id];hsEl.innerHTML='';marksEl.innerHTML='';
+  sc.hs.forEach(h=>{
+    const d=document.createElement('div');d.className='hs';place(d,h);
+    d.addEventListener('click',e=>{
+      e.stopPropagation();
+      if(h.clue)clueAct(h);else h.fn(h);
+    });
+    hsEl.appendChild(d);
+    if(h.clue){
+      const m=document.createElement('div');m.className='mark'+(S.got[h.clue]?' got':'');
+      place(m,h);m.textContent=dig(h.clue);marksEl.appendChild(m);h.markEl=m;
+    }
+  });
+  nav.innerHTML='';
+  sc.nav.forEach(([to,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{click();go(to)};nav.appendChild(b)});
+}
+function clueAct(h){
+  if(!S.light){say('Je tu príliš tma. Nevidíš ani na ruku. Potrebuješ svetlo… Možno v komore pri vchode?');return}
+  if(S.got[h.clue]){say(h.again,'good');return}
+  S.got[h.clue]=true;if(h.markEl)h.markEl.classList.add('got');
+  updateChips();creak();flick();say(h.text,'good');
+  if(h.scare)setTimeout(scare,1400);
+  if(allFound())setTimeout(()=>{heart();say('Máš všetky štyri čísla. Teraz už len k dverám v kuchyni… a rýchlo.','good')},4200);
+}
+function go(id){
+  stage.classList.add('out');
+  setTimeout(()=>{
+    S.scene=id;bg.src=SC[id].img;build(id);msg.classList.add('fade');
+    stage.classList.remove('out');
+    if(id==='komora'&&!S.flags.komora){S.flags.komora=1;setTimeout(()=>say('V komore je dusno a vôňa Vianoc. Škriatok na komode ťa sleduje. Kabáty visia, ako keby v nich niekto stál.'),350)}
+    if(id==='kuchyna'&&!S.flags.kuchyna){S.flags.kuchyna=1;setTimeout(()=>say('Kuchyňa. Na konci sú dvere do ďalšej izby. Sú zamknuté kódom. Prezri si každý kút.'),350)}
+  },230);
+}
+
+/* ---------- Kódový zámok ---------- */
+const padEl=$('#pad'),slots=[...document.querySelectorAll('.slot')];let entry='';
+const keys=$('#keys');
+['1','2','3','4','5','6','7','8','9','⌫','0','OK'].forEach(k=>{
+  const b=document.createElement('button');b.textContent=k;b.onclick=()=>{click();pressKey(k)};keys.appendChild(b);
+});
+function renderPad(){slots.forEach((s,i)=>s.textContent=entry[i]||'')}
+function openPad(){entry='';renderPad();padEl.classList.remove('hidden')}
+$('#padClose').onclick=()=>padEl.classList.add('hidden');
+function pressKey(k){
+  if(k==='⌫'){entry=entry.slice(0,-1)}
+  else if(k==='OK'){if(entry.length===4)checkCode();return}
+  else if(entry.length<4){entry+=k}
+  renderPad();
+  if(entry.length===4&&k!=='⌫')setTimeout(checkCode,180);
+}
+function checkCode(){
+  if(entry===CODE.map(c=>c.d).join(''))win();
+  else{
+    buzz();padEl.classList.add('shake');setTimeout(()=>{padEl.classList.remove('shake');entry='';renderPad()},420);
+    whisper();
+  }
+}
+
+/* ---------- Výhra ---------- */
+function win(){
+  S.solved=true;padEl.classList.add('hidden');
+  creak();say('Zámok cvakol. Dvere sa pomaly otvorili.','good');
+  setTimeout(()=>{$('#flashwhite').classList.add('on');chime()},1200);
+  setTimeout(()=>{
+    $('#end').classList.remove('hidden');
+    $('#endT').textContent=CONFIG.koniecNadpis;
+    $('#endP').textContent=CONFIG.koniecText;
+  },2800);
+  setTimeout(()=>{$('#flashwhite').classList.remove('on')},3600);
+}
+$('#again').onclick=()=>location.reload();
+
+/* ---------- Denník a nápoveda ---------- */
+$('#bJournal').onclick=()=>{
+  const li=[];
+  li.push('<li>🔦 Baterka: <b>'+(S.light?'máš':'ešte nemáš')+'</b></li>');
+  li.push('<li>📜 Pergamen: <b>'+(S.note?'„Chlad. Voda. Slová. Spomienky.“':'ešte nemáš')+'</b></li>');
+  CODE.forEach(c=>li.push('<li>'+c.ico+' '+(S.note?c.name:'?')+': <b>'+(S.got[c.k]?c.d:'?')+'</b></li>'));
+  $('#jbody').innerHTML='<ul>'+li.join('')+'</ul><p>Cieľ: otvoriť zamknuté dvere na konci kuchyne.</p>';
+  $('#journal').classList.remove('hidden');
+};
+$('#jClose').onclick=()=>$('#journal').classList.add('hidden');
+$('#bHint').onclick=()=>{
+  if(!S.light)return say('Nápoveda: Pod kabátmi v komore pri vchode niečo studené. A škriatok niečo drží.');
+  if(!S.note)return say('Nápoveda: Škriatok v komore drží pergamen. Choď si ho vziať.');
+  const miss=CODE.find(c=>!S.got[c.k]);
+  if(!miss)return say('Nápoveda: Choď ku zamknutým dverám v kuchyni a zadaj kód v poradí z pergamenu.');
+  const t={
+    chlad:'Nápoveda: Chlad… otvor chladničku a prisvieť si na veci vnútri.',
+    voda:'Nápoveda: Voda… pozri sa na ľavú linku a do drezu.',
+    slova:'Nápoveda: Slová… na stene v kuchyni visí plagát.',
+    spom:'Nápoveda: Spomienky… čo máte pripnuté na chladničke z výletov?'
+  };
+  say(t[miss.k]);
+};
+let sndOn=true;
+$('#bSound').onclick=()=>{muted=!muted;$('#bSound').textContent=muted?'🔇':'🔊';if(master)master.gain.value=muted?0:.55};
+
+/* ---------- Úvod (video) ---------- */
+const vid=$('#vid'),isub=$('#isub');
+const SUBS=[[0.3,'Prišla si domov. Vonku bolo ticho.'],[4.5,'Príliš veľké ticho.'],[8.5,'Niečo sa v byte pohlo…'],[13,'Za tebou sa dvere zabuchli.'],[17.5,'A svetlo zhaslo.']];
+let introDone=false;
+$('#go').onclick=()=>{
+  audioInit();sfx(()=>{});
+  $('#start').classList.add('hidden');$('#intro').classList.remove('hidden');
+  layout();
+  vid.currentTime=0;
+  const p=vid.play();if(p&&p.catch)p.catch(()=>endIntro());
+};
+vid.addEventListener('timeupdate',()=>{
+  let t='';SUBS.forEach(([s,x])=>{if(vid.currentTime>=s)t=x});isub.textContent=t;
+});
+vid.addEventListener('ended',endIntro);vid.addEventListener('error',endIntro);
+$('#skip').onclick=endIntro;
+function endIntro(){
+  if(introDone)return;introDone=true;
+  vid.pause();
+  const f=$('#fadeblack');f.classList.add('on');slam();
+  setTimeout(()=>{
+    $('#intro').classList.add('hidden');$('#game').classList.remove('hidden');
+    layout();S.running=true;updateChips();go('vstup');
+    f.classList.remove('on');
+    setTimeout(()=>{sting();say(pre('dvere sú zamknuté a svetlo zhaslo. Zo susednej izby počuješ šepot. Cesta von vedie cez kuchyňu, ale najprv potrebuješ svetlo. Skús sa pozrieť do komory pri vchode.'),'bad')},900);
+    setTimeout(ambient,16000);
+  },900);
+}
+if(location.hash==='#debug')document.body.classList.add('debug');
+})();
+</script>
+</body>
+</html>
